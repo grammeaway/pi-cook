@@ -23,7 +23,7 @@ export class FakeChild extends EventEmitter {
   }
 }
 
-export function harness(opts: { platform?: string; spawn?: (cmd: string, args: string[]) => any } = {}) {
+export function harness(opts: { platform?: string; spawn?: (cmd: string, args: string[]) => any; hasUI?: boolean } = {}) {
   const handlers: Record<string, (e: any, ctx: any) => unknown> = {};
   const commands: Record<string, { handler: (args: string, ctx: any) => unknown }> = {};
   const entries: any[] = [];
@@ -37,6 +37,7 @@ export function harness(opts: { platform?: string; spawn?: (cmd: string, args: s
     appendEntry: (customType: string, data: unknown) => void entries.push({ type: "custom", customType, data }),
   };
   const ctx = {
+    hasUI: opts.hasUI ?? true,
     ui: {
       setStatus: (_key: string, text: string) => void (status = text),
       notify: (msg: string, level: string) => void notes.push({ msg, level }),

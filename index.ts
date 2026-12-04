@@ -61,8 +61,8 @@ export function createCookMode(overrides: Partial<Deps> = {}) {
     let child: Child | undefined;
 
     const indicate = (ctx: any) => {
-      // Read by custom footers that don't render setStatus.
-      (globalThis as any).__piCookMode = LABELS[mode];
+      // Read by custom footers that don't render setStatus. UI-less sessions (in-process subagents) must not clobber it.
+      if (ctx.hasUI) (globalThis as any).__piCookMode = LABELS[mode];
       ctx.ui.setStatus("cook-mode", LABELS[mode]);
     };
 
@@ -131,9 +131,9 @@ export function createCookMode(overrides: Partial<Deps> = {}) {
       busy = false;
       sync(ctx);
     });
-    pi.on("session_shutdown", () => {
+    pi.on("session_shutdown", (_e, ctx) => {
       // Each session loads its own copy of this extension; the next one picks this up in session_start.
-      (globalThis as any).__piCookCarry = mode;
+      if (ctx.hasUI) (globalThis as any).__piCookCarry = mode;
       busy = false;
       stop();
     });

@@ -168,3 +168,24 @@ test("a new or forked session continues the mode of the one it replaced; resume 
   assert.equal(after.status, "");
   assert.equal(after.entries.length, 0, "carrying off writes nothing");
 });
+
+// pi-subagents runs children in-process with no UI; their copy of this extension must not touch the parent's globals.
+test("a subagent session neither resets the parent's footer label nor its carried mode", async () => {
+  const parent = harness();
+  parent.emit("session_start", { reason: "startup" });
+  await parent.cook("on");
+
+  const child = harness({ hasUI: false });
+  child.emit("session_start", { reason: "startup" });
+  child.emit("agent_start");
+  child.emit("agent_settled");
+  assert.equal((globalThis as any).__piCookMode, "♨ cook");
+  assert.equal(child.children.length, 0);
+
+  // pi-subagents disposes children after the parent's own session_shutdown handler.
+  parent.emit("session_shutdown");
+  child.emit("session_shutdown");
+  const next = harness();
+  next.emit("session_start", { reason: "new" });
+  assert.equal(next.status, "♨ cook");
+});
